@@ -1,0 +1,9 @@
+4
+3
+T H T
+4
+H T H T
+5
+T T H H H
+10
+H T H T T H T T T T
