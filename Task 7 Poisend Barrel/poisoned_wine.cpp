@@ -81,7 +81,6 @@ static const char* outcomeName(int o) {
     return o == NONE ? "survived" : o == DAY30 ? "died day 30" : "died day 35";
 }
 
-// Run one test: poison barrel `poisoned`, show what happens, decode it
 static bool runTest(const WineDesign& d, int poisoned) {
     vector<int> outcomes = simulate(d, poisoned);
     int found = decodeBarrel(d, outcomes);
@@ -95,12 +94,10 @@ static bool runTest(const WineDesign& d, int poisoned) {
 }
 
 int main() {
-    // Test cases for the report: 8 testers, different poisoned barrels
     WineDesign d = designWineTests(8);
     cout << "=== 8 testers, 1000 barrels: possible = " << d.possible << " ===\n\n";
     for (int poisoned : {0, 400, 777, 999}) runTest(d, poisoned);
 
-    // Check every barrel, for 10 / 8 / 7 / 6 testers
     for (int testers : {10, 8, 7, 6}) {
         WineDesign dd = designWineTests(testers);
         cout << testers << " testers: " << (dd.possible ? "possible" : "NOT possible");
