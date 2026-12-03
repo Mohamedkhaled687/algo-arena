@@ -1,0 +1,190 @@
+% Owned by: [TODO: Your Name]
+% Ground truth: point_coloring.cpp and tests/task4_test{1_edge,2_normal,3_trap}.txt
+
+\taskheader{Task 4: Point Coloring}{Iterative Improvement}{colorPoints(n: int, points: (x, y)[]) -> colors: char[]}
+
+\subsection{Assumptions}
+\begin{itemize}
+    \item \textbf{Input size and point distinctness:} The number of points $n$ is an integer with $n \ge 0$, and \texttt{points} contains $n$ pairwise distinct 2D integer coordinates $(x_i, y_i)$. Distinctness is guaranteed by the caller.
+    \item \textbf{Coordinate range:} Coordinates fit within signed 32-bit integers (\texttt{int}, $[-2^{31}, 2^{31}-1]$), including negative and extreme values. (The implementation extends trivially to 64-bit \texttt{long long} if larger coordinates are needed.)
+    \item \textbf{Output representation:} The function returns a 1D array \texttt{colors} of length $n$, where $\texttt{colors[i]} \in \{\text{'B'}, \text{'W'}\}$ assigns the color of \texttt{points[i]}.
+    \item \textbf{Boundary and isolated cases:}
+    \begin{itemize}
+        \item For $n = 0$, the algorithm returns an empty array.
+        \item For $n = 1$, returning \texttt{['B']} (or \texttt{['W']}) immediately satisfies $|B - W| = 1 \le 1$ on both active lines.
+        \item Any isolated point---one sharing neither its $x$-coordinate nor its $y$-coordinate with another point---produces counts $(1\text{B}, 0\text{W})$ or $(0\text{B}, 1\text{W})$ on its two lines, automatically satisfying $|B - W| = 1 \le 1$.
+    \end{itemize}
+\end{itemize}
+
+\subsection{Algorithm Explanation (Iterative Improvement)}
+
+\subsubsection*{State Representation and Bipartite Line-Point Model}
+We compress the distinct $x$-coordinates and distinct $y$-coordinates independently into disjoint vertex IDs: vertical lines $X = \{0, \dots, n_x - 1\}$ and horizontal lines $Y = \{n_x, \dots, n_x + n_y - 1\}$, where $V = n_x + n_y \le 2n$. We model the instance as a bipartite graph $G = (X \cup Y, E)$ with $|E| = n$, where each point $i = (x_i, y_i)$ forms an undirected edge connecting its vertical line vertex $u_x \in X$ and horizontal line vertex $v_y \in Y$, labeled with its current color $\texttt{colors[i]} \in \{\text{'B'}, \text{'W'}\}$. For each line vertex $u \in X \cup Y$, we maintain its signed balance:
+\[
+    \text{diff}[u] = B_u - W_u,
+\]
+where $B_u$ and $W_u$ denote the counts of black and white points on line $u$.
+
+\subsubsection*{Initial State and Violation Objective}
+We initialize every point to black: $\texttt{colors[i]} = \text{'B'}$ for all $0 \le i < n$, so initially $\text{diff}[u] = \deg(u) \ge 0$ for every line $u$. To measure global infeasibility, we define the non-negative violation potential:
+\[
+    f(C) = \sum_{u \in X \cup Y} \max\!\big(0,\; |\text{diff}[u]| - 1\big)
+         = \sum_{x} \max(0, |B_x - W_x| - 1) + \sum_{y} \max(0, |B_y - W_y| - 1).
+\]
+Clearly $f(C) \ge 0$, and $f(C) = 0$ if and only if every active horizontal and vertical line satisfies $|B - W| \le 1$.
+
+\subsubsection*{Why Single-Point Flips Fail}
+A greedy single-point flip ($\text{'B'} \leftrightarrow \text{'W'}$) changes $\text{diff}$ on both incident lines simultaneously. Consequently, fixing one violated line can break an adjacent balanced line, trapping strict descent ($\Delta f < 0$) in local minima (such as the 8-point geometry in Test Case 3, where only two lines have $|B - W| = 2$ and every single-point flip yields $\Delta f \ge 0$). Conversely, allowing neutral moves ($\Delta f = 0$) blindly risks infinite cycling along balanced edges.
+
+\subsubsection*{Neighborhood Move Operator: Alternating-Chain BFS}
+To escape local minima without cycling, each improvement step picks a violated line $v$ with $\text{diff}[v] \ge 2$ and runs Breadth-First Search (BFS) from $v$ (at layer $0$) to find a shortest simple alternating path of flips:
+\begin{itemize}
+    \item \textbf{Alternating traversal:} From an even-layer vertex $u$, BFS only traverses edges currently colored \texttt{'B'} (planned flips $\text{'B'} \to \text{'W'}$). From an odd-layer vertex $u$, BFS only traverses edges currently colored \texttt{'W'} (planned flips $\text{'W'} \to \text{'B'}$). A timestamped \texttt{vis} array prevents revisiting any line vertex during a BFS, guaranteeing a simple path of distinct lines and edges.
+    \item \textbf{Pre-flip stopping rules:} Checking the target vertex $w$'s \emph{current (before-flip)} balance $\text{diff}[w]$:
+    \begin{itemize}
+        \item Entering $w$ via a \texttt{'B'} edge ($\text{'B'} \to \text{'W'}$ lowers $\text{diff}[w]$ by $2$) preserves or reduces $w$'s penalty iff $\text{diff}[w] \ge 1$ ($+1 \to -1$ keeps penalty $0$, and $\ge 2$ strictly drops penalty).
+        \item Entering $w$ via a \texttt{'W'} edge ($\text{'W'} \to \text{'B'}$ raises $\text{diff}[w]$ by $2$) preserves or reduces $w$'s penalty iff $\text{diff}[w] \le -1$.
+    \end{itemize}
+    \item \textbf{Chain flip:} Once BFS reaches a valid stopping endpoint $w$, parent pointers trace the path back to $v$ and flip every point along the chain, updating $\text{diff}$ by $\mp 2$ at each traversed edge's endpoints.
+\end{itemize}
+
+\begin{algorithm}[H]
+\caption{Iterative Improvement Coloring (\texttt{colorPoints})}
+\begin{algorithmic}[1]
+\State Compress distinct $x$ to $[0, n_x-1]$ and distinct $y$ to $[n_x, n_x+n_y-1]$; $V \gets n_x + n_y$
+\State Initialize $\texttt{colors}[0 \dots n-1] \gets \text{'B'}$ and $\text{diff}[u] \gets \deg(u)$ for all $u \in [0, V-1]$
+\For{$v = 0$ \textbf{to} $V - 1$}
+    \While{$\text{diff}[v] \ge 2$}
+        \State Run BFS from $v$ (layer $0$), marking visited lines with a fresh token:
+        \State \hspace{1em} Even layer exits only on \texttt{'B'} edges; stops if neighbor $w$ has $\text{diff}[w] \ge 1$
+        \State \hspace{1em} Odd layer exits only on \texttt{'W'} edges; stops if neighbor $w$ has $\text{diff}[w] \le -1$
+        \State Backtrack along parent pointers from stopping vertex $w$ to $v$
+        \State Flip \texttt{colors[pid]} for each edge on the chain and update endpoint $\text{diff}$ values by $\mp 2$
+    \EndWhile
+\EndFor
+\State \Return \texttt{colors}
+\end{algorithmic}
+\end{algorithm}
+
+\subsubsection*{Correctness and Termination Guarantee}
+\begin{enumerate}
+    \item \textbf{Strict potential reduction:} Along any discovered alternating path $v \to \dots \to w$, every intermediate line receives one $\text{'B'} \to \text{'W'}$ flip and one $\text{'W'} \to \text{'B'}$ flip, leaving its $\text{diff}$ and penalty unchanged ($\Delta p_{\text{mid}} = 0$). The start vertex $v$ ($\text{diff}[v] \ge 2$) reduces its penalty by at least $1$, and the stopping rule ensures $\Delta p_w \le 0$. Thus $f(C)$ strictly decreases by at least $1$ on every iteration.
+    \item \textbf{One-sided invariant and single-pass outer loop:} Initially $\text{diff}[u] \ge 0$ everywhere, and the stopping rules never push a vertex below $-1$ ($+1 \to -1$, and $-1 \to +1$ upon a subsequent $\text{'W'} \to \text{'B'}$ stop). Hence $\text{diff}[u] \ge -1$ holds globally, so violations are exclusively $\text{diff}[v] \ge 2$. Moreover, any vertex already satisfying $|\text{diff}[u]| \le 1$ can only flip sign between $+1$ and $-1$ as an endpoint or stay unchanged as an intermediate node, so once valid, a line never becomes violated again. A single sweep $v = 0 \dots V - 1$ therefore resolves all violations.
+    \item \textbf{Existence of an augmenting chain:} Suppose for contradiction that BFS from $v$ ($\text{diff}[v] \ge 2$) terminates without finding any stopping vertex. Let $R$ be the set of reached even-layer vertices and $C$ be the set of reached odd-layer vertices (disjoint because $G$ is bipartite). No \texttt{'B'} edge leaves $R$ outside $C$ and no \texttt{'W'} edge leaves $C$ outside $R$ (otherwise BFS would expand further), giving:
+    \[
+        \sum_{r \in R} B_r \le \sum_{c \in C} B_c
+        \qquad\text{and}\qquad
+        \sum_{c \in C} W_c \le \sum_{r \in R} W_r.
+    \]
+    Adding and rearranging yields $\sum_{r \in R} (B_r - W_r) \le \sum_{c \in C} (B_c - W_c)$. However, failing to stop implies $\text{diff}[c] \le 0$ for every $c \in C$ and $\text{diff}[r] \ge 0$ for every $r \in R \setminus \{v\}$, while $\text{diff}[v] \ge 2$. This forces $2 \le \text{LHS} \le \text{RHS} \le 0$, a contradiction. Therefore BFS always succeeds, and since $f(C) \in \mathbb{Z}_{\ge 0}$ decreases strictly each step, the algorithm always terminates at $f(C) = 0$.
+\end{enumerate}
+
+\subsection{Test Cases and Program Outputs}
+
+All test cases were compiled with \texttt{g++ -std=c++17 -O2 -Wall -Wextra} and validated by \texttt{verifyColoring}.
+
+\subsubsection*{Test Case 1: Edge Case --- Isolated Points and Extreme 32-bit Bounds (\texttt{tests/task4\_test1\_edge.txt})}
+Tests negative coordinates, extreme values near $\pm 10^9$, and completely isolated points ($1$ point per line).
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}cl@{}}
+\toprule
+\textbf{Index} & \textbf{Input Point $(x, y)$} \\
+\midrule
+0 & $(-1000000000,\; 1000000000)$ \\
+1 & $(0,\; 0)$ \\
+2 & $(42,\; -7)$ \\
+3 & $(999999999,\; -999999999)$ \\
+\bottomrule
+\end{tabular}
+\caption{Input for Test Case 1 ($n = 4$).}
+\end{table}
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{figures/task4_test1.png}
+    \caption{Terminal output for Test Case 1 showing \texttt{max\_$|B-W|=1$}}
+    \label{fig:example}
+\end{figure}
+
+\subsubsection*{Test Case 2: Normal Mixed Geometry (\texttt{tests/task4\_test2\_normal.txt})}
+Tests a mixed cluster combining odd and even line counts, negative coordinates, and shared numeric values across axes (such as $(5, 1)$ and $(2, 5)$) to verify disjoint $X$/$Y$ compression.
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}cl|cl|cl@{}}
+\toprule
+\textbf{Index} & \textbf{Point $(x, y)$} & \textbf{Index} & \textbf{Point $(x, y)$} & \textbf{Index} & \textbf{Point $(x, y)$} \\
+\midrule
+0 & $(5, 1)$ & 3 & $(-3, 1)$ & 6 & $(0, -4)$ \\
+1 & $(2, 5)$ & 4 & $(2, 1)$ & 7 & $(0, 5)$ \\
+2 & $(-3, 5)$ & 5 & $(5, -4)$ & 8 & $(5, 5)$ \\
+\bottomrule
+\end{tabular}
+\caption{Input for Test Case 2 ($n = 9$).}
+\end{table}
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.8\textwidth]{figures/task4_test2.png}
+    \caption{\centering Terminal output for Test Case 2 confirming balanced counts across all 4 $X$-lines and 3 $Y$-lines}
+    \label{fig:example} % 6. Add a label for cross-referencing
+\end{figure}
+
+\subsubsection*{Test Case 3: Adversarial 8-Point Trap (\texttt{tests/task4\_test3\_trap.txt})}
+Tests the 8-point geometry that traps naive single-point local search in a local minimum, forcing multi-hop alternating-chain flips through balanced intermediate lines.
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}cl|cl|cl|cl@{}}
+\toprule
+\textbf{Index} & \textbf{Point $(x, y)$} & \textbf{Index} & \textbf{Point $(x, y)$} & \textbf{Index} & \textbf{Point $(x, y)$} & \textbf{Index} & \textbf{Point $(x, y)$} \\
+\midrule
+0 & $(0, 0)$ & 2 & $(0, 1)$ & 4 & $(2, 1)$ & 6 & $(2, 2)$ \\
+1 & $(1, 0)$ & 3 & $(1, 1)$ & 5 & $(3, 1)$ & 7 & $(3, 2)$ \\
+\bottomrule
+\end{tabular}
+\caption{Input for Test Case 3 ($n = 8$).}
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{figures/task4_test3.png}
+    \caption{Terminal output for Test Case 3 achieving exact balance \texttt{max\_$|B-W|=1$} across all lines.}
+    \label{fig:example}
+\end{figure}
+
+
+\subsubsection*{Additional Automated Suite Verification (\texttt{--run-all})}
+The built-in suite additionally verifies the empty boundary case ($n = 0$), a dense $4 \times 4$ grid ($n = 16$), and a randomized dense stress test ($n = 500$ distinct points in $[-25, 25]^2$).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.85\textwidth, height=0.74\textheight, keepaspectratio]{figures/task4_run_all.png}
+    \caption{Full built-in test suite output \texttt{./point\_coloring --run-all} passing all 6 cases.}
+    \label{fig:example}
+\end{figure}
+
+
+\subsection{Time and Space Complexity Analysis}
+
+Let $n$ be the number of points and $V = n_x + n_y \le 2n$ be the number of active vertical and horizontal lines ($E = n$).
+
+\begin{itemize}
+    \item \textbf{Preprocessing (Coordinate Compression and Graph Construction):}
+    Sorting and deduplicating the $x$ and $y$ arrays takes $O(n \log n)$ time, and assigning vertex IDs via $n$ binary searches (\texttt{std::lower\_bound}) takes $O(n \log n)$ time. Initializing \texttt{adj}, \texttt{diff}, and \texttt{colors} takes $O(V + E) = O(n)$ time.
+
+    \item \textbf{Initial Potential and Number of Iterations:}
+    Every point contributes $1$ to exactly one $X$-line and one $Y$-line. Under the all-\texttt{'B'} initial state, a line of size $k_u \ge 1$ has penalty $k_u - 1$, so:
+    \[
+        f(C_0) = \sum_{x} (k_x - 1) + \sum_{y} (k_y - 1) = (n - n_x) + (n - n_y) \le 2n - 2 = O(n).
+    \]
+    This bound is tight ($\Theta(n)$), as demonstrated by a $\sqrt{n} \times \sqrt{n}$ grid where $f(C_0) = 2(n - \sqrt{n})$. Since each BFS reduces $f(C)$ by at least $1$, at most $O(n)$ BFS iterations execute in the worst case. Thanks to the monotonicity invariant (valid lines never become violated again), the outer \texttt{for}-loop visits each vertex once for $O(V) = O(n)$ total scanning overhead.
+
+    \item \textbf{Per-Iteration and Practical Cost:}
+    In the worst case, a single BFS inspects $O(V + E) = O(n)$ vertices and edges, followed by $O(V) = O(n)$ chain backtracking. Because \texttt{vis} uses an incrementing integer token rather than clearing an $O(V)$ array before each BFS, each search only touches visited vertices and incident edges ($O(V_{\text{vis}} + E_{\text{vis}})$). On sparse inputs or early-stopping chains (often $1$--$2$ hops), per-iteration work is substantially smaller than $O(n)$.
+
+    \item \textbf{Total Worst-Case Time Complexity:}
+    \[
+        T(n) = O(n \log n) + O(n) \cdot O(V + E) = O(n^2).
+    \]
+
+    \item \textbf{Space Complexity:}
+    The coordinate compression arrays (\texttt{xs}, \texttt{ys}), color vector (\texttt{colors}), line balances (\texttt{diff}), adjacency lists (\texttt{adj} storing $2n$ directed half-edges), and BFS auxiliary vectors (\texttt{vis}, \texttt{layer}, \texttt{parent\_v}, \texttt{parent\_pt}, and queue \texttt{q}) each require at most $O(V + E) = O(n)$ memory. Total auxiliary space complexity is \textbf{$O(n)$}.
+\end{itemize}

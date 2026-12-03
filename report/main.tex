@@ -1,0 +1,139 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+
+% Clean header and footer
+\setlength{\headheight}{14pt}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small EED461: Design and Analysis of Algorithms (2026/2027)}
+\rhead{\small Ain Shams University}
+\cfoot{\small\thepage}
+
+% Listings styling (for formatted test inputs only; no source code dumps)
+\lstset{
+    basicstyle=\ttfamily\small,
+    frame=single,
+    backgroundcolor=\color{gray!5},
+    breaklines=true,
+    columns=fullflexible
+}
+
+% Uniform task header banner + page isolation
+% Usage: \taskheader{Task X: Title}{Required Technique}{functionSignature(...)}
+\newcommand{\taskheader}[3]{%
+    \clearpage
+    \section{#1}
+    \noindent\fcolorbox{gray!50}{gray!6}{%
+        \parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{%
+            \textbf{Required Technique:} #2\\[0.3em]
+            \textbf{Function Signature:} \texttt{#3}
+        }%
+    }\vspace{0.8em}
+}
+
+% Safe screenshot wrapper: renders PNG if present, or clean [TODO] placeholder box
+% Usage: \screenshotbox{figures/taskX_test1.png}{Caption text}
+\newcommand{\screenshotbox}[2]{%
+    \begin{figure}[H]
+        \centering
+        \IfFileExists{#1}{%
+            \includegraphics[width=0.9\linewidth]{#1}%
+        }{%
+            \fcolorbox{red!60!black}{red!5}{%
+                \parbox{0.88\linewidth}{%
+                    \centering\vspace{1.1em}
+                    \textbf{\color{red!60!black}[TODO: Add screenshot file]}\\[0.35em]
+                    \texttt{\detokenize{#1}}
+                    \vspace{1.1em}
+                }%
+            }%
+        }%
+        \caption{#2}
+    \end{figure}
+}
+
+\begin{document}
+
+% ==============================================================================
+% COVER PAGE
+% ==============================================================================
+\begin{titlepage}
+    \centering
+    \vspace*{0.8cm}
+
+    {\Large\textbf{Ain Shams University}}\\[0.35em]
+    {\large Faculty of Engineering}\\[0.25em]
+    {\large Computer Engineering and Software Systems Program}\\[1.4cm]
+
+    \rule{\linewidth}{0.6pt}\\[0.6cm]
+    {\LARGE\textbf{EED461: Design and Analysis of Algorithms}}\\[0.4cm]
+    {\Large\textbf{Project Report (2026/2027)}}\\[0.3cm]
+    \rule{\linewidth}{0.6pt}\\[1.2cm]
+
+    \begin{flushleft}
+        \textbf{Group Members and Individual Responsibilities}
+    \end{flushleft}
+    \vspace{0.3em}
+
+    \begin{table}[H]
+        \centering
+        \small
+        \begin{tabular}{@{}p{0.23\textwidth}p{0.14\textwidth}p{0.24\textwidth}p{0.30\textwidth}@{}}
+            \toprule
+            \textbf{Student Name} & \textbf{Student ID} & \textbf{Assigned Task} \\
+            \midrule
+            {[TODO: Member 1]} & {[TODO: ID]} & Task 1: Coin Removal \\
+            {[TODO: Member 2]} & {[TODO: ID]} & Task 2: Domino Tiling \\
+            {[TODO: Member 3]} & {[TODO: ID]} & Task 3: Security Switches \\
+            {Youssef Yacoub} & {2200649} & Task 4: Point Coloring \\
+            {[TODO: Member 5]} & {[TODO: ID]} & Task 5: King Arthur's Round Table \\
+            {[TODO: Member 6]} & {[TODO: ID]} & Task 6: Killing Squares \\
+            {[TODO: Member 7]} & {[TODO: ID]} & Task 7: Poisoned Wine \\
+            {[TODO: Member 8]} & {[TODO: ID]} & Task 8: Colored Tromino Tiling \\
+            \bottomrule
+        \end{tabular}
+    \end{table}
+
+    \vfill
+    {\large Academic Year 2026/2027}
+\end{titlepage}
+
+% ==============================================================================
+% TASK SECTIONS (Tasks 1-8)
+% ==============================================================================
+\input{sections/task1_coin_removal}
+\input{sections/task2_domino_tiling}
+\input{sections/task3_security_switches}
+\input{sections/task4_point_coloring}
+\input{sections/task5_round_table}
+\input{sections/task6_killing_squares}
+\input{sections/task7_poisoned_wine}
+\input{sections/task8_colored_tromino}
+
+% ==============================================================================
+% PROJECT LINKS (Required at the end of the report)
+% ==============================================================================
+\clearpage
+\section{Project Links}
+\begin{itemize}
+    \item \textbf{Public GitHub Repository:}
+          \url{https://github.com/TODO-org-or-user/TODO-repo-name}
+    \item \textbf{Recorded Presentation and Demo:}
+          \url{https://TODO-recorded-presentation-link}
+\end{itemize}
+
+\end{document}
