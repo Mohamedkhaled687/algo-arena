@@ -14,6 +14,13 @@
 \usepackage{algpseudocode}
 \usepackage{fancyhdr}
 \usepackage[hidelinks]{hyperref}
+\usepackage[table]{xcolor}
+
+% Cover page palette
+\definecolor{asuNavy}{HTML}{1B365D}
+\definecolor{asuAccent}{HTML}{C59B27}
+\definecolor{asuTint}{HTML}{F4F6F9}
+\definecolor{asuMuted}{HTML}{4A5568}
 
 % Clean header and footer
 \setlength{\headheight}{14pt}
@@ -72,44 +79,91 @@
 % COVER PAGE
 % ==============================================================================
 \begin{titlepage}
+    \thispagestyle{empty}
     \centering
-    \vspace*{0.8cm}
 
-    {\Large\textbf{Ain Shams University}}\\[0.35em]
-    {\large Faculty of Engineering}\\[0.25em]
-    {\large Computer Engineering and Software Systems Program}\\[1.4cm]
+    % Top accent bar
+    {\color{asuNavy}\rule{\linewidth}{3pt}}
+    \vspace*{0.6cm}
 
-    \rule{\linewidth}{0.6pt}\\[0.6cm]
-    {\LARGE\textbf{EED461: Design and Analysis of Algorithms}}\\[0.4cm]
-    {\Large\textbf{Project Report (2026/2027)}}\\[0.3cm]
-    \rule{\linewidth}{0.6pt}\\[1.2cm]
+    % University / Faculty logo
+    \IfFileExists{figures/asu_logo.png}{%
+        \includegraphics[height=5cm]{figures/asu_logo.png}\\[0.6em]
+    }{}
+    \vspace*{0.6cm}
 
+    % Institution Header
+    {\Large\bfseries\color{asuNavy} AIN SHAMS UNIVERSITY}\\[0.3em]
+    {\large\bfseries Faculty of Engineering}\\[0.3em]
+    {\normalsize\color{asuMuted} Computer and Systems Engineering Program}
+
+    \vspace{0.9cm}
+
+    % Styled Course & Project Title Card
+    \noindent\fcolorbox{asuNavy}{asuTint}{%
+        \parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{%
+            \centering
+            \vspace{0.65em}
+            {\small\bfseries\color{asuAccent} Spring 2026}\\[0.45em]
+            {\LARGE\bfseries\color{asuNavy} CSE431s: Design and Analysis of Algorithms}\\[0.35em]
+            {\large\bfseries Project Report: Algorithmic Problem Solving (Tasks 1--8)}
+            \vspace{0.65em}
+        }%
+    }
+
+    \vspace{1.0cm}
+
+    % Section Label
     \begin{flushleft}
-        \textbf{Group Members and Individual Responsibilities}
+        {\normalsize\bfseries\color{asuNavy} Group Members \& Individual Responsibilities}
+        \vspace{0.25em}
+        {\color{asuAccent}\hrule height 1pt}
     \end{flushleft}
     \vspace{0.3em}
 
-    \begin{table}[H]
-        \centering
+    % Scoped table styling so zebra stripes & padding do not leak into later sections
+    {%
         \small
-        \begin{tabular}{@{}p{0.23\textwidth}p{0.14\textwidth}p{0.24\textwidth}p{0.30\textwidth}@{}}
-            \toprule
-            \textbf{Student Name} & \textbf{Student ID} & \textbf{Assigned Task} \\
-            \midrule
-            {[TODO: Member 1]} & {[TODO: ID]} & Task 1: Coin Removal \\
-            {[TODO: Member 2]} & {[TODO: ID]} & Task 2: Domino Tiling \\
-            {[TODO: Member 3]} & {[TODO: ID]} & Task 3: Security Switches \\
-            {Youssef Yacoub} & {2200649} & Task 4: Point Coloring \\
-            {[TODO: Member 5]} & {[TODO: ID]} & Task 5: King Arthur's Round Table \\
-            {[TODO: Member 6]} & {[TODO: ID]} & Task 6: Killing Squares \\
-            {[TODO: Member 7]} & {[TODO: ID]} & Task 7: Poisoned Wine \\
-            {[TODO: Member 8]} & {[TODO: ID]} & Task 8: Colored Tromino Tiling \\
+        \setlength{\tabcolsep}{5pt}%
+        \renewcommand{\arraystretch}{1.38}%
+        \rowcolors{2}{white}{asuTint}%
+        \begin{tabular}{
+            @{}
+            >{\centering\arraybackslash}p{0.3\textwidth}
+            >{\centering\arraybackslash}p{0.2\textwidth}
+            >{\centering\arraybackslash}p{0.4\textwidth}
+            @{}
+        }
+            \rowcolor{asuNavy}
+            \textbf{\color{white}Student Name} &
+            \textbf{\color{white}ID} &
+            \textbf{\color{white}Assigned Task} \\
+            {[TODO: Member 1]} & {[TODO]} & Task 1: Coin Removal \\
+            {[TODO: Member 2]} & {[TODO]} & Task 2: Domino Tiling \\
+            {[TODO: Member 3]} & {[TODO]} & Task 3: Security Switches \\
+            Youssef Yacoub & 2200649 & Task 4: Point Coloring \\
+            {[TODO: Member 5]} & {[TODO]} & Task 5: King Arthur's Round Table \\
+            {[TODO: Member 6]} & {[TODO]} & Task 6: Killing Squares \\
+            {[TODO: Member 7]} & {[TODO]} & Task 7: Poisoned Wine \\
+            {[TODO: Member 8]} & {[TODO]} & Task 8: Colored Tromino Tiling \\
             \bottomrule
         \end{tabular}
-    \end{table}
+    }
+
+    \vspace*{0.6cm}
+
+    \begin{center}
+        {\normalsize\bfseries\color{asuNavy} Submitted to:}
+        \vspace{0.35em} \\
+        Dr. Gamal Abd-Elshafy \\[0.15em]
+        Eng. Ahmed Khaled
+    \end{center}
 
     \vfill
-    {\large Academic Year 2026/2027}
+
+    % Bottom Footer Bar
+    {\color{asuNavy}\rule{\linewidth}{0.8pt}}\\[0.45em]
+    {\small\color{asuMuted} Submitted to the Department of Computer Engineering and Software Systems \hfill \\ Academic Year 2026/2027}
 \end{titlepage}
 
 % ==============================================================================
@@ -131,7 +185,7 @@
 \section{Project Links}
 \begin{itemize}
     \item \textbf{Public GitHub Repository:}
-          \url{https://github.com/TODO-org-or-user/TODO-repo-name}
+          \url{https://github.com/Mohamedkhaled687/algo-arena}
     \item \textbf{Recorded Presentation and Demo:}
           \url{https://TODO-recorded-presentation-link}
 \end{itemize}
