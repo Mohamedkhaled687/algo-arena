@@ -1,13 +1,13 @@
 // Task 7 - Poisoned Wine (Divide and Conquer)
-// Each tester has 3 outcomes: no death / dies day 30 (tasted day 0) / dies day 35 (tasted day 5)
+// Each tester has 3 outcomes: no death / dies day 30 (tasted day 0) / dies day 31 (tasted day 1)
 #include <bits/stdc++.h>
 using namespace std;
 
-enum Outcome { NONE = 0, DAY30 = 1, DAY35 = 2 };
+enum Outcome { NONE = 0, DAY30 = 1, DAY31 = 2 };
 
 struct Tester {
     vector<int> day0;  // barrels tasted on day 0 (death on day 30)
-    vector<int> day5;  // barrels tasted on day 5 (death on day 35)
+    vector<int> day1;  // barrels tasted on day 1 (death on day 31)
 };
 
 struct Range { int lo, hi; };  // half-open [lo, hi)
@@ -44,7 +44,7 @@ static void assignTesters(WineDesign& d, int lo, int hi, int k) {
     if (hi - lo <= 1) return;  // base case: barrel identified
     auto parts = splitRange(lo, hi);
     for (int i = parts[1].lo; i < parts[1].hi; i++) d.schedule[k].day0.push_back(i);
-    for (int i = parts[2].lo; i < parts[2].hi; i++) d.schedule[k].day5.push_back(i);
+    for (int i = parts[2].lo; i < parts[2].hi; i++) d.schedule[k].day1.push_back(i);
     for (auto& p : parts) assignTesters(d, p.lo, p.hi, k + 1);
 }
 
@@ -66,19 +66,19 @@ WineDesign designWineTests(int testers, int barrels = 1000) {
 
 // Simulate the king's experiment when `poisoned` is the bad barrel
 // try to find if the posinted barrel is inside this tester or not
-// we will have a vector of testers that will be sended to me telling me if this person dies on day 30 or 35 or don't die at all
+// we will have a vector of testers that will be sended to me telling me if this person dies on day 30 or 31 or don't die at all
 static vector<int> simulate(const WineDesign& d, int poisoned) {
     vector<int> out(d.testers, NONE);
     for (int k = 0; k < d.testers; k++) {
         const auto& t = d.schedule[k];
         if (find(t.day0.begin(), t.day0.end(), poisoned) != t.day0.end()) out[k] = DAY30;
-        else if (find(t.day5.begin(), t.day5.end(), poisoned) != t.day5.end()) out[k] = DAY35;
+        else if (find(t.day1.begin(), t.day1.end(), poisoned) != t.day1.end()) out[k] = DAY31;
     }
     return out;
 }
 
 static const char* outcomeName(int o) {
-    return o == NONE ? "survived" : o == DAY30 ? "died day 30" : "died day 35";
+    return o == NONE ? "survived" : o == DAY30 ? "died day 30" : "died day 31";
 }
 
 static bool runTest(const WineDesign& d, int poisoned) {
