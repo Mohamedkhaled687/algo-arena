@@ -1,35 +1,81 @@
-% Owned by: [TODO: Member 7]
 % Problem Brief: 1,000 barrels (1 poisoned, death 30 days after tasting), feast in 5 weeks (35 days).
 % Analyze 10 testers vs 8 testers and construct testing schedules + decoder via Divide and Conquer.
 
 \taskheader{Task 7: Poisoned Wine}{Divide and Conquer}{designWineTests(testers: int) -> (possible: bool, schedule, decoder)}
 
 \subsection{Assumptions}
-% [TODO FOR ASSIGNEE: State barrel count (1000), exact time window (35 days vs 30-day delay =>
-% 1 testing round / timing constraints), tester reusability rules, and schedule/decoder formats.]
-\noindent\textit{[TODO: Add assumptions for Task 7.]}
+\begin{itemize}
+    \item There are $B = 1000$ barrels and exactly one of them is poisoned.
+    \item Any amount of poison kills a tester exactly 30 days after he drinks it.
+    \item The feast is in 5 weeks, i.e.\ on day 35. A tester who tastes on day $d$ and is poisoned dies on day $d+30$, so tasting on day 0 or day 1 gives a death on day 30 or day 31, both before the feast.
+    \item A tester can taste any number of barrels on any day, and a tester is reusable: nobody can die before day 30, so the same tester can taste on day 0 and again on day 1. Since only one barrel is poisoned, a tester drinks the poison at most once.
+    \item Each tester therefore has exactly three observable outcomes: \emph{survives}, \emph{dies on day 30} (poison tasted on day 0), or \emph{dies on day 31} (poison tasted on day 1).
+    \item \textbf{Schedule format:} for every tester, the list of barrels he tastes on day 0 and the list he tastes on day 1. \textbf{Decoder input:} the vector of outcomes of all testers. \textbf{Decoder output:} the index of the poisoned barrel.
+\end{itemize}
 
 \subsection{Algorithm Explanation}
-% [TODO FOR ASSIGNEE: Explain the Divide and Conquer formulation (recursive partitioning /
-% binary splitting over barrels and testers), why 10 vs 8 testers succeed or fail, and decoding.
-% Do NOT paste raw source code.]
-\noindent\textit{[TODO: Add Divide and Conquer algorithm explanation for Task 7.]}
+
+\paragraph{Why the number of testers matters.}
+With a single tasting day, each tester gives only 2 outcomes (dies or survives), so $T$ testers distinguish at most $2^T$ barrels. For $T = 10$ this is $2^{10} = 1024 \ge 1000$, so ten testers are enough, but for $T = 8$ it is only $256 < 1000$. Because the feast is on day 35, we can use two tasting days (day 0 and day 1), which gives each tester 3 outcomes. Then $T$ testers distinguish up to $3^T$ barrels:
+\[
+3^8 = 6561 \ge 1000,
+\]
+so \textbf{eight testers also suffice}. In fact the minimum is 7, since $3^7 = 2187 \ge 1000$ but $3^6 = 729 < 1000$.
+
+\paragraph{Divide.}
+A range of barrels $[lo, hi)$ is split into three nearly equal parts of size $\lceil (hi-lo)/3 \rceil$ (the last part may be smaller). Part 0, part 1 and part 2 correspond to the three outcomes of one tester:
+\begin{itemize}
+    \item part 0: the tester does not taste these barrels (he survives if the poison is here),
+    \item part 1: the tester tastes them on day 0 (he dies on day 30),
+    \item part 2: the tester tastes them on day 1 (he dies on day 31).
+\end{itemize}
+
+\paragraph{Conquer.}
+The same procedure is applied recursively to each of the three parts, using the \emph{next} tester. The key idea is that all subranges at the same recursion depth share the same tester: tester $k$ is responsible for choosing the correct third at level $k$. The recursion stops when a range contains a single barrel. Since $1000 \to 334 \to 112 \to 38 \to 13 \to 5 \to 2 \to 1$, the recursion depth is 7, so only the first 7 testers ever taste anything. Extra testers (as in the 8 and 10 tester cases) are simply unused.
+
+\paragraph{Combine / Decode.}
+Decoding is the same recursion followed in reverse. Starting from $[0, 1000)$, for each tester $k$ in order, we split the current range into three parts and keep the part given by tester $k$'s outcome (survived $\to$ part 0, day 30 $\to$ part 1, day 31 $\to$ part 2). When one barrel remains, it is the poisoned one. This is equivalent to reading the barrel number as a base-3 number whose digits are the testers' outcomes.
+
+\paragraph{Feasibility check.}
+\texttt{designWineTests} returns \texttt{possible = false} when $3^{T} < B$, because there are not enough distinct outcome combinations. Otherwise it builds the schedule with the divide-and-conquer recursion.
 
 \subsection{Test Cases and Program Outputs}
-% [TODO FOR ASSIGNEE: Include >= 3 concrete test cases (e.g., testers = 10, testers = 8,
-% and another edge/barrel case) showing inputs and screenshots in report/figures/.]
+
 \subsubsection*{Test Case 1}
-\noindent\textit{[TODO: Input description / formatted input for Test Case 1.]}
-\screenshotbox{figures/task7_test1.png}{Task 7 --- Test Case 1 program output.}
+\noindent\textbf{Input:} 8 testers, 1000 barrels, secret poisoned barrel $= 0$ and then $= 400$. \\
+\textbf{Expected:} for barrel 0 no tester dies. For barrel 400, testers 0, 2 and 5 die on day 30, tester 3 dies on day 31, the others survive. The decoder returns the correct barrel in both cases.
+\screenshotbox{figures/task7_test1.png}{Task 7 --- Test Case 1 program output (barrels 0 and 400).}
 
 \subsubsection*{Test Case 2}
-\noindent\textit{[TODO: Input description / formatted input for Test Case 2.]}
-\screenshotbox{figures/task7_test2.png}{Task 7 --- Test Case 2 program output.}
+\noindent\textbf{Input:} 8 testers, 1000 barrels, secret poisoned barrel $= 777$ and then $= 999$ (the last barrel, an edge case). \\
+\textbf{Expected:} for barrel 777, testers 0, 2, 3 and 4 die on day 31 and tester 5 dies on day 30. For barrel 999, testers 0--4 die on day 31 and testers 5--6 die on day 30. The decoder returns the correct barrel in both cases.
+\screenshotbox{figures/task7_test2.png}{Task 7 --- Test Case 2 program output (barrels 777 and 999).}
 
 \subsubsection*{Test Case 3}
-\noindent\textit{[TODO: Input description / formatted input for Test Case 3.]}
+\noindent\textbf{Input:} \texttt{designWineTests} for 10, 8, 7 and 6 testers, with every barrel $0,\dots,999$ simulated and decoded. \\
+\textbf{Expected:}
+\begin{center}
+\begin{tabular}{@{}cccc@{}}
+\toprule
+Testers & Outcomes $3^T$ & Possible & All 1000 barrels decoded \\
+\midrule
+10 & 59049 & yes & yes \\
+8  & 6561  & yes & yes \\
+7  & 2187  & yes & yes \\
+6  & 729   & no  & --- \\
+\bottomrule
+\end{tabular}
+\end{center}
 \screenshotbox{figures/task7_test3.png}{Task 7 --- Test Case 3 program output.}
 
 \subsection{Time and Space Complexity Analysis}
-% [TODO FOR ASSIGNEE: Derive time and space complexity in terms of barrels B and testers T.]
-\noindent\textit{[TODO: Add time and space complexity analysis for Task 7.]}
+Let $B$ be the number of barrels and $T$ the number of testers, and let $D = \lceil \log_3 B \rceil$ be the recursion depth (7 for $B = 1000$).
+
+\paragraph{Building the schedule.}
+At every recursion level each barrel belongs to exactly one range and is appended to at most one tester list, and splitting a range costs $O(1)$. The recursion tree has $O(B)$ nodes, so the work per level is $O(B)$ and the total time is $O(B \log_3 B)$. The schedule stores each barrel at most once per level, so the space is $O(B \log_3 B)$ (about $\tfrac{2}{3} B D \approx 4700$ entries for $B = 1000$). The recursion stack uses $O(D)$ additional space.
+
+\paragraph{Decoding.}
+Each tester narrows the range in $O(1)$ time, so decoding takes $O(\min(T, D)) = O(\log_3 B)$ time and $O(1)$ extra space.
+
+\paragraph{Overall.}
+The design phase is $O(B \log B)$ and a single decode is $O(\log B)$, which is much better than testing barrels one by one. The program's simulation routine uses linear searches in the schedule, so simulating one poisoned barrel costs $O(B \log B)$; this only affects the verification of all barrels, not the algorithm itself.
