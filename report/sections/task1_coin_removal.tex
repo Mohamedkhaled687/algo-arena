@@ -1,36 +1,76 @@
-% Owned by: [TODO: Member 1]
-% Problem Brief: A line of n coins (H/T). A move removes any heads-up coin (H) and flips
-% its immediate original neighbors (if present; removing a coin does not close the gap).
-% Determine which starting rows can be cleared and give a valid removal sequence.
+% Problem Brief: a row of n coins (H or T). A move removes a heads-up coin and flips its present neighbours. Decide whether the row can be cleared and give a valid removal order.
 
-\taskheader{Task 1: Coin Removal}{Greedy}{removeCoins(n: int, coins: char[]) -> (possible: bool, flips: int[])}
+\taskheader{Task 1: Coin Removal}{Greedy}{removeCoins(n: int, coins: char[]) -> (possible: bool, sequence: int[])}
 
 \subsection{Assumptions}
-% [TODO FOR ASSIGNEE: State constraints on n (e.g., n >= 0), valid input characters ('H'/'T'),
-% index convention (0-based vs 1-based) in flips[], and boundary cases such as n = 0 or n = 1.]
-\noindent\textit{[TODO: Add assumptions for Task 1.]}
+\begin{itemize}
+    \item The input is a non-empty row of $n$ coins ($n \ge 1$). Each coin is \texttt{H} (heads) or \texttt{T} (tails).
+    \item Indices run from $0$ to $n-1$ and stay fixed. A move removes a heads-up coin at index $i$ and flips every coin that is still present at index $i-1$ or $i+1$. A removed coin leaves a gap, so a gap separates two independent segments.
+    \item Any valid removal order is accepted. The function returns whether the row can be cleared and, if so, the original indices in the order they are removed. Removed coins are marked with an underscore (\texttt{\_}) in the input array.
+\end{itemize}
 
 \subsection{Algorithm Explanation}
-% [TODO FOR ASSIGNEE: Explain the Greedy characterization of clearable rows and how the
-% greedy removal sequence is constructed. Do NOT paste raw source code; use prose, math,
-% or brief pseudocode (algorithmic).]
-\noindent\textit{[TODO: Add Greedy algorithm explanation and correctness justification for Task 1.]}
+
+\paragraph{When can the row be cleared?}
+A non-empty contiguous row can be cleared exactly when it contains an \textbf{odd} number of heads. Once a gap opens, the same rule applies to each segment separately.
+
+\textbf{Odd count.} Remove the leftmost head. Every coin to its left is a tail, so if that side exists, its rightmost tail flips to heads. Removing this new head flips the next tail to its left, and the whole left side clears one coin at a time. The right side had an even number of heads before the move, because the removed head was the first one. If the right side exists, flipping its first coin makes its count odd, so the same argument applies to that shorter segment. A single head clears in one move, and an empty side needs no moves.
+
+\textbf{Even count.} If there are no heads, no move is legal. Otherwise, consider any first move. After removing its head, the two sides together hold an odd number of heads before the neighbours flip, so exactly one side has an odd count. That side contains at least one coin, so its boundary coin flips and leaves a non-empty segment with an even count again. Moves across the gap cannot help this segment. By repeating the argument, a non-empty segment containing only tails is eventually reached. This rules out every possible removal order, so the program can reject an even count immediately, before simulating any move.
+
+\paragraph{The parity rule in two examples.}
+Figure~\ref{fig:t1legend} explains the symbols used in the figures. In Figure~\ref{fig:t1even}, removing index 0 flips index 1 and leaves two adjacent heads. Removing index 1 then turns the head at index 2 into a tail, so two tails are stranded and no move is left. This figure shows one failed order, and the even-count argument above explains why every order fails. In Figure~\ref{fig:t1odd}, removing the middle head flips both tails to heads. The gap keeps the two new heads independent, so removing index 0 leaves index 2 available for the final move.
+
+\screenshotbox{figures/task1_legend.png}{Task 1 --- legend of the symbols used in the figures.\label{fig:t1legend}}
+\screenshotbox{figures/task1_fig1_even.png}{Task 1 --- Figure 1: an even number of heads (H T H T) is impossible.\label{fig:t1even}}
+\screenshotbox{figures/task1_fig2_odd.png}{Task 1 --- Figure 2: an odd number of heads (T H T) is possible.\label{fig:t1odd}}
+
+\paragraph{Greedy strategy and pointer walkthrough.}
+\begin{enumerate}
+    \item \textbf{Count the heads.} If the count is even, return \texttt{false} with an empty sequence. Otherwise start a pointer \texttt{ptr} at index 0.
+    \item \textbf{Remove the leftmost head.} Advance \texttt{ptr} over tails and gaps. At a head, record its index, mark it removed and flip its right neighbour if it is present.
+    \item \textbf{Follow the flip to the left.} If the left neighbour is present, it was a tail (because the leftmost head was chosen), so flip it to heads and move \texttt{ptr} back one position to remove it next. If the left neighbour is absent, advance \texttt{ptr}. Continue until \texttt{ptr} reaches $n$.
+\end{enumerate}
+Figure~\ref{fig:t1trace} traces the row \texttt{T T H H H}. The first head is at index 2. After removing index 0, the pointer moves through the gaps at 1 and 2 and the tail at 3 before it reaches the head at index 4. Removing index 4 turns the tail at index 3 into the last head, so the resulting order is $2, 1, 0, 4, 3$.
+
+\screenshotbox{figures/task1_fig3_trace.png}{Task 1 --- Figure 3: tracing the greedy pointer on T T H H H.\label{fig:t1trace}}
 
 \subsection{Test Cases and Program Outputs}
-% [TODO FOR ASSIGNEE: Replace placeholders with >= 3 concrete test cases (edge, normal, impossible/tricky)
-% showing exact inputs alongside screenshots in report/figures/.]
-\subsubsection*{Test Case 1}
-\noindent\textit{[TODO: Input description / formatted input for Test Case 1.]}
-\screenshotbox{figures/task1_test1.png}{Task 1 --- Test Case 1 program output.}
+The four cases below were run together, with $t = 4$ on the first line of the input. For each case the program prints whether Coin Removal is possible and, if so, the removal order.
 
-\subsubsection*{Test Case 2}
-\noindent\textit{[TODO: Input description / formatted input for Test Case 2.]}
-\screenshotbox{figures/task1_test2.png}{Task 1 --- Test Case 2 program output.}
+\begin{center}
+\small
+\begin{tabular}{@{}cclcll@{}}
+\toprule
+Case & $n$ & Input row & Heads & Result & Removal order \\
+\midrule
+1 & 3  & \texttt{T H T}               & 1 & Possible   & \texttt{1 0 2} \\
+2 & 4  & \texttt{H T H T}             & 2 & Impossible & --- \\
+3 & 5  & \texttt{T T H H H}           & 3 & Possible   & \texttt{2 1 0 4 3} \\
+4 & 10 & \texttt{H T H T T H T T T T} & 3 & Possible   & \texttt{0 1 5 4 3 2 6 7 8 9} \\
+\bottomrule
+\end{tabular}
+\end{center}
 
-\subsubsection*{Test Case 3}
-\noindent\textit{[TODO: Input description / formatted input for Test Case 3.]}
-\screenshotbox{figures/task1_test3.png}{Task 1 --- Test Case 3 program output.}
+Cases 1 and 3 are the examples traced in the figures, case 2 is an impossible row (even number of heads), and case 4 is a longer row with several tails between the heads.
+
+\screenshotbox{figures/task1_output.png}{Task 1 --- program output for the four test cases.}
 
 \subsection{Time and Space Complexity Analysis}
-% [TODO FOR ASSIGNEE: Derive exact worst-case time complexity and auxiliary space complexity in terms of n.]
-\noindent\textit{[TODO: Add time and space complexity analysis for Task 1.]}
+
+\paragraph{Time for one call.}
+Counting the heads checks each of the $n$ coins once, so it takes $\Theta(n)$ time, even when the count is even and the function returns immediately. For an odd count the removal loop also runs. Let $L$ be the number of times \texttt{ptr} moves left. Each left move happens right after a different coin is removed, so $L \le n$. To get from index 0 to $n$, the pointer must also move right $n + L$ times, so
+\[
+\text{loop iterations} = L + (n + L) = n + 2L \le 3n .
+\]
+Each iteration checks at most two neighbours and adds at most one index to the result vector, which is constant work on average. Together, the count and the removal loop take $\Theta(n)$ time.
+
+\paragraph{Time for the whole program.}
+The program loops over $t$ test cases. If case $i$ has $n_i$ coins, it reads $n_i$ coins, solves the row in $\Theta(n_i)$ time and prints at most $n_i$ indices, so the total time is
+\[
+T = \Theta\!\left(\sum_{i=1}^{t} n_i\right).
+\]
+If every case has $n$ coins this is $\Theta(tn)$. For the four test cases above the sum is $3 + 4 + 5 + 10 = 22$ coins.
+
+\paragraph{Space.}
+The input vector stores $n$ coins. The removal sequence holds at most $n$ indices, and it reaches this size for every solvable row, for example an odd number of coins that all show \texttt{H}. For an impossible row the sequence stays empty. The sequence is built inside \texttt{removeCoins} and returned to \texttt{main}, where C++ transfers the vector's storage, so it is counted once. Updating the coins in place needs $O(1)$ auxiliary space. Overall the space is $\Theta(n)$ for one row, and the peak over all test cases is $\Theta(\max_i n_i)$ because the rows are processed one at a time.
