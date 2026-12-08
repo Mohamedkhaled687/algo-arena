@@ -32,9 +32,16 @@ A range of barrels $[lo, hi)$ is split into three nearly equal parts of size $\l
 
 \paragraph{Conquer.}
 The same procedure is applied recursively to each of the three parts, using the \emph{next} tester. The key idea is that all subranges at the same recursion depth share the same tester: tester $k$ is responsible for choosing the correct third at level $k$. The recursion stops when a range contains a single barrel. Since $1000 \to 334 \to 112 \to 38 \to 13 \to 5 \to 2 \to 1$, the recursion depth is 7, so only the first 7 testers ever taste anything. Extra testers (as in the 8 and 10 tester cases) are simply unused.
+Figure~\ref{fig:t7ex} shows a small example with 9 barrels and 2 testers: tester 0 separates the three groups of three barrels, tester 1 separates the barrels inside every group, and all 9 columns of the table are different. Figure~\ref{fig:t7levels} shows the group sizes for 1000 barrels.
+
+\screenshotbox{figures/task7_fig1_example.png}{Task 7 --- Figure 1: 9 barrels and 2 testers, every barrel gets a different pattern.\label{fig:t7ex}}
+\screenshotbox{figures/task7_fig2_levels.png}{Task 7 --- Figure 2: group size at every level for 1000 barrels.\label{fig:t7levels}}
 
 \paragraph{Combine / Decode.}
 Decoding is the same recursion followed in reverse. Starting from $[0, 1000)$, for each tester $k$ in order, we split the current range into three parts and keep the part given by tester $k$'s outcome (survived $\to$ part 0, day 30 $\to$ part 1, day 31 $\to$ part 2). When one barrel remains, it is the poisoned one. This is equivalent to reading the barrel number as a base-3 number whose digits are the testers' outcomes.
+Figure~\ref{fig:t7decode} shows the decoder for the poisoned barrel 400 with 8 testers.
+
+\screenshotbox{figures/task7_fig3_decode.png}{Task 7 --- Figure 3: decoding the poisoned barrel 400 with 8 testers.\label{fig:t7decode}}
 
 \paragraph{Feasibility check.}
 \texttt{designWineTests} returns \texttt{possible = false} when $3^{T} < B$, because there are not enough distinct outcome combinations. Otherwise it builds the schedule with the divide-and-conquer recursion.
