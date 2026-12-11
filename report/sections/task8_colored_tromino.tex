@@ -1,35 +1,121 @@
-% Owned by: [TODO: Member 8]
+% Owned by: Ahmed Naggar Hassan (ID: 2200306)
 % Problem Brief: Given a 2^n x 2^n board (n > 1) with one missing square, tile the rest with
 % right trominoes using only 3 colors so no two edge-adjacent trominoes share a color.
+% Ground truth: tromino.cpp (functions tileTromino, solve, pickColor)
 
 \taskheader{Task 8: Colored Tromino Tiling}{Divide and Conquer}{tileTromino(n: int, missingRow: int, missingCol: int) -> tiles: Tromino[]}
 
 \subsection{Assumptions}
-% [TODO FOR ASSIGNEE: State input constraint n > 1, 0-based vs 1-based missingRow/missingCol,
-% valid color set (e.g., {0,1,2} or {'R','G','B'}), and Tromino struct representation.]
-\noindent\textit{[TODO: Add assumptions for Task 8.]}
+\begin{itemize}
+    \item \textbf{Board size:} The board has side $N = 2^n$ with $n \ge 2$ (the program accepts $2 \le n \le 10$), so its area is $N^2 = 4^n$.
+    \item \textbf{Indexing:} Rows and columns are \textbf{0-based}, with $(0,0)$ at the top-left. The missing square satisfies $0 \le \texttt{missingRow}, \texttt{missingCol} < N$.
+    \item \textbf{Colors:} The color set is $\{\text{'R'}, \text{'G'}, \text{'B'}\}$ (red, green, blue). In the printed board, \texttt{X} marks the missing square.
+    \item \textbf{Tromino representation:} A \texttt{Tromino} is a struct that stores the three squares it covers as row and column pairs, plus its color. Every tromino covers exactly $3$ squares in an L shape.
+    \item \textbf{Output:} The function returns the list of all placed trominoes. Their number is always $(4^n - 1)/3$.
+\end{itemize}
 
-\subsection{Algorithm Explanation}
-% [TODO FOR ASSIGNEE: Explain the Divide and Conquer quadrant decomposition, center tromino
-% placement, and invariant ensuring 3 colors always suffice without edge conflicts.
-% Do NOT paste raw source code.]
-\noindent\textit{[TODO: Add Divide and Conquer algorithm explanation for Task 8.]}
+\subsection{Algorithm Explanation (Divide and Conquer)}
+
+\subsubsection*{Key Idea}
+We solve the problem on a square block of side $s$ that has \emph{exactly one unavailable square}, meaning either the real missing square or a square already covered by a tromino. The whole board is the first such block.
+
+\subsubsection*{Divide, Place, Conquer}
+\begin{enumerate}
+    \item \textbf{Divide:} Split the block into four quarters of side $s/2$. Exactly one quarter contains the unavailable square.
+    \item \textbf{Center tromino:} Place one tromino on the four center squares of the block, covering the center square of each of the \emph{other three} quarters. Now every quarter has exactly one unavailable square.
+    \item \textbf{Conquer:} Solve the four quarters recursively. Each is a smaller copy of the same problem.
+    \item \textbf{Base case:} A $1 \times 1$ block contains only its unavailable square, so nothing is placed.
+    \item \textbf{Combine:} No merging work is needed. All recursive calls append to one shared list, and the quarters do not overlap.
+\end{enumerate}
+
+\begin{algorithm}[H]
+\caption{Divide and Conquer Tromino Tiling (\texttt{solve})}
+\begin{algorithmic}[1]
+\Function{Solve}{$top, left, s, mr, mc$}
+    \If{$s = 1$} \State \Return \EndIf
+    \State $h \gets s/2$; find the quarter $q$ that contains $(mr, mc)$
+    \State Place one tromino on the center squares of the three quarters other than $q$
+    \State Color it with \textsc{PickColor}$(top, left, s)$ and append it to \texttt{tiles}
+    \For{each quarter $k \in \{0,1,2,3\}$}
+        \If{$k = q$} \State \Call{Solve}{$top_k, left_k, h, mr, mc$}
+        \Else \State \Call{Solve}{$top_k, left_k, h$, center square of quarter $k$}
+        \EndIf
+    \EndFor
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\subsubsection*{Correctness of the Tiling}
+We prove by induction on $k$ that a $2^k \times 2^k$ block with one unavailable square is tiled completely and without overlap.
+\begin{itemize}
+    \item \textbf{Base ($k=0$):} The only square is unavailable, so there is nothing to tile.
+    \item \textbf{Step ($k \to k+1$):} The center tromino covers three squares that lie in three different quarters. Each quarter is then a $2^k \times 2^k$ block with exactly one unavailable square, so by the induction hypothesis it is tiled correctly. The quarters are disjoint, so the whole block is tiled.
+\end{itemize}
+
+\subsubsection*{Coloring Rule and Why Three Colors Suffice}
+The color of a tromino depends only on the size $s$ of the block being solved when it is placed:
+\begin{itemize}
+    \item If $s > 2$, the tromino is \textbf{blue}.
+    \item If $s = 2$, with $(top, left)$ the corner of the block, the tromino is \textbf{red} when $\lfloor top/2 \rfloor + \lfloor left/2 \rfloor$ is even and \textbf{green} otherwise.
+\end{itemize}
+Two trominoes that share an edge are one of three kinds of pair:
+\begin{enumerate}
+    \item \textbf{Red/green with red/green:} Each $2 \times 2$ block holds exactly one such tromino, and the blocks are colored like a chessboard. Blocks that share a side have opposite parity, so their colors differ.
+    \item \textbf{Blue with red/green:} The colors differ by definition.
+    \item \textbf{Blue with blue:} A blue tromino lies inside the $2 \times 2$ area at the center of its block. For two blocks of the same size $s \ge 4$, these areas are at least $s$ apart; for different sizes they are at least $2$ apart in both rows and columns. So they are separated by gaps or touch only at corners, never along an edge.
+\end{enumerate}
+Therefore no two trominoes sharing an edge have the same color. In addition, a checker tested every possible missing square for $n = 2,\dots,6$ (5456 boards) and for $n = 8$ (65\,536 boards), and found no overlaps, no gaps, and no same-colored neighbors.
 
 \subsection{Test Cases and Program Outputs}
-% [TODO FOR ASSIGNEE: Include >= 3 concrete test cases (e.g., n = 2 corner missing,
-% n = 2 interior missing, n = 3 or n = 4) showing inputs and screenshots in report/figures/.]
-\subsubsection*{Test Case 1}
-\noindent\textit{[TODO: Input description / formatted input for Test Case 1.]}
-\screenshotbox{figures/task8_test1.png}{Task 8 --- Test Case 1 program output.}
+Each test input is the triple $(n, \texttt{missingRow}, \texttt{missingCol})$. The program was compiled with \texttt{g++ -std=c++17 -Wall}. In the printed boards, two equal letters side by side belong to the same tromino.
 
-\subsubsection*{Test Case 2}
-\noindent\textit{[TODO: Input description / formatted input for Test Case 2.]}
-\screenshotbox{figures/task8_test2.png}{Task 8 --- Test Case 2 program output.}
+\subsubsection*{Test Case 1: Interior Square Missing ($4 \times 4$)}
+\begin{lstlisting}
+n = 2, missingRow = 2, missingCol = 1
+\end{lstlisting}
+The program places $(4^2-1)/3 = 5$ trominoes: one blue center tromino and four red/green trominoes.
+{\setlength{\columnwidth}{0.65\columnwidth}%
+\screenshotbox{figures/task8_test1.png}{Task 8 --- Test Case 1 program output ($n=2$, missing $(2,1)$).}}
 
-\subsubsection*{Test Case 3}
-\noindent\textit{[TODO: Input description / formatted input for Test Case 3.]}
-\screenshotbox{figures/task8_test3.png}{Task 8 --- Test Case 3 program output.}
+\subsubsection*{Test Case 2: Corner Square Missing ($4 \times 4$)}
+\begin{lstlisting}
+n = 2, missingRow = 0, missingCol = 0
+\end{lstlisting}
+The missing square is in the top-left corner. The program again places $5$ trominoes.
+{\setlength{\columnwidth}{0.65\columnwidth}%
+\screenshotbox{figures/task8_test2.png}{Task 8 --- Test Case 2 program output ($n=2$, missing $(0,0)$).}}
+
+\subsubsection*{Test Case 3: Larger Board ($8 \times 8$)}
+\begin{lstlisting}
+n = 3, missingRow = 5, missingCol = 6
+\end{lstlisting}
+The program places $(4^3-1)/3 = 21$ trominoes: $5$ blue ones from the $8 \times 8$ and $4 \times 4$ levels, and $16$ red/green ones from the $2 \times 2$ level.
+{\setlength{\columnwidth}{0.36\columnwidth}%
+\screenshotbox{figures/task8_test3.png}{Task 8 --- Test Case 3 program output ($n=3$, missing $(5,6)$).}}
 
 \subsection{Time and Space Complexity Analysis}
-% [TODO FOR ASSIGNEE: Derive time and space complexity in terms of n (and board area N = 4^n).]
-\noindent\textit{[TODO: Add time and space complexity analysis for Task 8.]}
+Let $N = 2^n$ be the side length, so the board area is $N^2 = 4^n$.
+
+\subsubsection*{Time Complexity}
+Each call places one tromino and makes four recursive calls on blocks of half the side:
+\[
+    T(N) = 4\,T(N/2) + O(1).
+\]
+By the Master Theorem ($a = 4$, $b = 2$, $N^{\log_2 4} = N^2$ dominates), $T(N) = \Theta(N^2) = \Theta(4^n)$. Since the output itself contains $(4^n-1)/3$ trominoes, this is asymptotically optimal.
+
+\subsubsection*{Space Complexity}
+The output list stores $(4^n-1)/3$ trominoes, which takes $\Theta(4^n)$. The recursion depth is only $n = \log_2 N$, so the call stack adds $O(n)$ extra space. Printing the board uses one more $N \times N$ grid, also $O(4^n)$.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Resource} & \textbf{In terms of $n$} & \textbf{In terms of $N$} \\
+\midrule
+Time & $\Theta(4^n)$ & $\Theta(N^2)$ \\
+Space (output list) & $\Theta(4^n)$ & $\Theta(N^2)$ \\
+Space (recursion stack) & $O(n)$ & $O(\log N)$ \\
+\bottomrule
+\end{tabular}
+\caption{Complexity summary for Task 8.}
+\end{table}
